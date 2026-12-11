@@ -121,7 +121,7 @@ jobs:
           for t in texts:names boot:fast rom:built-in boot:nextzxos time:virtual state:every-frame state:other-process \
                    input:buttons input:reset next:hardware program:sd-card game:warhawk game:nextoid settings:refused \
                    frontend:picture frontend:states frontend:movie frontend:firmware frontend:suggest \
-                   frontend:built-in-rom; do
+                   frontend:built-in-rom frontend:turbo-states; do
             grep -q "^$t  *PASS " gate.out || { echo "$t did not pass"; exit 1; }
           done
 

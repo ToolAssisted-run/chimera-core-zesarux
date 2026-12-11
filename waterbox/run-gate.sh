@@ -828,6 +828,7 @@ if [ -z "$chimera_root" ] || [ ! -x "$engine" ] || [ ! -f "$package" ]; then
 	report "frontend:firmware" SKIP "$why"
 	report "frontend:suggest" SKIP "$why"
 	report "frontend:built-in-rom" SKIP "$why"
+	report "frontend:turbo-states" SKIP "$why"
 else
 	fe_frames=1500
 	shot=1499
@@ -909,6 +910,18 @@ else
 		report "frontend:built-in-rom" PASS "a project that starts fast runs in chimera-run with no firmware handed over; its picture at frame 99 is this repository's runner's ($verdict)"
 	else
 		report "frontend:built-in-rom" FAIL "chimera-run exit $fast_rc [$(tail -1 "$work/fe-fast.out" | cut -c1-80)]; pictures: $verdict"
+	fi
+	# a Turbo seek runs frames without drawing them and stores states on the
+	# way: each must be the same bytes as a state stored after the same frames
+	# drawn, at frames whose picture is not the first one
+	env -u DISPLAY "$engine" --project "$fe_dir/fast.chimeraProject" "$package" --files "$fe_dir" \
+		--check-turbo-states 50,202 > "$work/fe-turbo.out" 2>&1
+	turbo_rc=$?
+	turbo="$(sed -n 's/^turbo-states frame \([0-9]*\): \(the same\|differs\).*/\1 \2/p' "$work/fe-turbo.out" | paste -sd, -)$(sed -n 's/^turbo-states   [^ ]*/;/p' "$work/fe-turbo.out" | sort -u | paste -sd' ' -)"
+	if [ "$turbo_rc" = 0 ] && [ "$(grep -c ': the same' "$work/fe-turbo.out")" = 2 ]; then
+		report "frontend:turbo-states" PASS "states stored at frames 50 and 202 of the test program's project (started fast) are the same bytes stored drawn or not, as a Turbo seek stores them: $turbo"
+	else
+		report "frontend:turbo-states" FAIL "chimera-run --check-turbo-states exit $turbo_rc: $turbo"
 	fi
 fi
 
