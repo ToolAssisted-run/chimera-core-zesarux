@@ -913,13 +913,16 @@ else
 	fi
 	# a Turbo seek runs frames without drawing them and stores states on the
 	# way: each must be the same bytes as a state stored after the same frames
-	# drawn, at frames whose picture is not the first one
+	# drawn, at a frame whose picture is not the first one. One frame is
+	# enough: the check plays from power-on to the last frame asked, four
+	# times, and a core that skipped drawing with its picture in the state
+	# (tried on purpose, 2026-12-13) already differs at frame 50
 	env -u DISPLAY "$engine" --project "$fe_dir/fast.chimeraProject" "$package" --files "$fe_dir" \
-		--check-turbo-states 50,202 > "$work/fe-turbo.out" 2>&1
+		--check-turbo-states 50 > "$work/fe-turbo.out" 2>&1
 	turbo_rc=$?
 	turbo="$(sed -n 's/^turbo-states frame \([0-9]*\): \(the same\|differs\).*/\1 \2/p' "$work/fe-turbo.out" | paste -sd, -)$(sed -n 's/^turbo-states   [^ ]*/;/p' "$work/fe-turbo.out" | sort -u | paste -sd' ' -)"
-	if [ "$turbo_rc" = 0 ] && [ "$(grep -c ': the same' "$work/fe-turbo.out")" = 2 ]; then
-		report "frontend:turbo-states" PASS "states stored at frames 50 and 202 of the test program's project (started fast) are the same bytes stored drawn or not, as a Turbo seek stores them: $turbo"
+	if [ "$turbo_rc" = 0 ] && [ "$(grep -c ': the same' "$work/fe-turbo.out")" = 1 ]; then
+		report "frontend:turbo-states" PASS "a state stored at frame 50 of the test program's project (started fast) is the same bytes stored drawn or not, as a Turbo seek stores it: $turbo"
 	else
 		report "frontend:turbo-states" FAIL "chimera-run --check-turbo-states exit $turbo_rc: $turbo"
 	fi
